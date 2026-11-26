@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Move Scanner</title>
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--ink:#0f1b2d;--mut:#5d6b7e;--line:#dbe3ec;--acc:#0b5fff;--up:#0a7d4f;--dn:#c23030;--warn:#7a5200;--warnbg:#fff3d1;--okbg:#e2f5ec;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 56px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}.sub{color:var(--mut);margin:2px 0 0;font-size:14px}
+.seg{display:inline-flex;background:#e4eaf1;border-radius:10px;padding:3px}
+.seg button{border:0;background:none;font:inherit;font-weight:600;color:var(--mut);padding:7px 18px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(15,27,45,.15)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.upd{font-size:13px;color:var(--mut);text-align:right}.upd b{color:var(--ink)}
+.note{border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:14px}
+.n-warn{background:var(--warnbg);color:var(--warn)}.n-ok{background:var(--okbg);color:#075e3a}.n-info{background:#e7efff;color:#17408f}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden}
+.ph{padding:14px 18px 4px}.ph h2{font-size:16px;margin:0}.ph p{margin:2px 0 8px;color:var(--mut);font-size:13.5px}
+.watch{display:grid;grid-template-columns:minmax(110px,150px) 1fr auto;gap:6px 18px;align-items:center;padding:14px 18px;border-top:1px solid var(--line)}
+.coin{font-weight:700;font-size:18px}.coin small{display:block;font-weight:500;font-size:12.5px;color:var(--mut)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px;background:#e7efff;color:#17408f}
+.tag.t1{background:var(--ink);color:#fff}
+.bandbox{min-width:0}.band{position:relative;height:12px;background:#edf1f6;border-radius:6px}
+.band i{position:absolute;top:0;height:100%}.band .d{right:50%;background:var(--dn);border-radius:6px 0 0 6px}.band .u{left:50%;background:var(--up);border-radius:0 6px 6px 0}
+.band b{position:absolute;left:50%;top:-4px;width:2px;height:20px;background:var(--ink);margin-left:-1px}
+.lv{display:flex;justify-content:space-between;margin-top:6px;font-weight:700;font-size:14px}.lv .d{color:var(--dn)}.lv .u{color:var(--up)}
+.chance{text-align:right;min-width:92px}.chance strong{font-size:26px;line-height:1;display:block}.chance span{font-size:12px;color:var(--mut)}
+.empty{padding:22px 18px;border-top:1px solid var(--line);color:var(--mut)}
+.tools{display:flex;gap:10px;padding:6px 18px 12px}
+input[type=search]{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 12px;width:220px;max-width:100%;background:#fff;color:var(--ink)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{padding:9px 18px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th button{border:0;background:none;font:inherit;font-weight:600;font-size:13px;color:var(--mut);cursor:pointer;padding:0}
+th[aria-sort] button{color:var(--ink)}
+td.d{color:var(--dn);font-weight:600}td.u{color:var(--up);font-weight:600}
+.meter{display:inline-block;width:70px;height:6px;background:#edf1f6;border-radius:3px;vertical-align:middle;margin-right:8px}.meter i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.grid div{background:var(--card);padding:14px 18px}.grid strong{display:block;font-size:24px}.grid span{font-size:13px;color:var(--mut)}
+details{padding:12px 18px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}summary{cursor:pointer;color:var(--ink);font-weight:600}
+footer{color:var(--mut);font-size:12.5px;margin-top:20px}
+@media(max-width:640px){.watch{grid-template-columns:1fr auto}.bandbox{grid-column:1/-1;order:3}}
+</style></head><body><div class="wrap">
+<header><div><h1>Move Scanner</h1><p class="sub">Coins most likely to make a big move soon, and the smallest move to expect.</p></div>
+<div><div class="seg" role="group" aria-label="Timeframe"><button data-tf="1h" aria-pressed="true">1 hour</button><button data-tf="15m" aria-pressed="false">15 minutes</button></div><div class="upd" id="upd"></div></div></header>
+<div id="notes"></div>
+<section class="panel" aria-labelledby="wh"><div class="ph"><h2 id="wh">Watch now</h2><p id="wsub"></p></div><div id="watch"></div></section>
+<section class="panel" aria-labelledby="ah"><div class="ph"><h2 id="ah">All coins</h2><p>Click a column to sort. “Chance” is the model’s score, not a promise.</p></div>
+<div class="tools"><input type="search" id="q" placeholder="Search coin" aria-label="Search coin"></div><div class="tw"><table><thead><tr id="thead"></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="panel" aria-labelledby="th"><div class="ph"><h2 id="th">Track record</h2><p id="tsub"></p></div><div class="grid" id="track"></div>
+<details><summary>How to read this</summary><p><b>Big move</b> means a coin touched its own unusual-size move (its 90th percentile over the last 90 days) up or down within the window. <b>Minimum up / down</b> are levels price reached at least 8 times out of 10 in past tests. The scanner does <b>not</b> know which side comes first. Window: 6 candles (6 hours on 1h, 90 minutes on 15m).</p></details></section>
+<footer>Research tool, not financial advice. Paper results come from the scanner’s own automatic log.</footer></div>
+<script>
+const $=s=>document.querySelector(s),REF={'1h':{t1:71,t3:61,b:20},'15m':{t1:85,t3:74,b:20}},LAB={top1:'Top 1%',top3:'Top 3%',top5:'Top 5%'};
+let D,T,tf='1h',sk='p',dr=-1,q='',demo=false;
+const f=(x,s)=>(s?(x<0?'−':'+'):'')+Math.abs(x).toFixed(1)+'%',nm=s=>s.replace(/USDT$/,''),esc=s=>String(s).replace(/[&<>"]/g,'');
+function demoData(){let r=1;const rnd=()=>(r=r*16807%2147483647)/2147483647,S='SOL DOGE AVAX LINK ARB INJ SUI NEAR PEPE ADA XRP BNB'.split(' ');
+ const mk=m=>({market:{state:'normal',msg:'Demo data. Real numbers appear once the scanner has run.'},coins:S.map((s,i)=>{const p=.62-i*.045+rnd()*.03,k=m*(.6+rnd()*.5);return{s:s+'USDT',px:+(rnd()*300+1).toFixed(3),p,flag:i==0?'top1':i<3?'top3':i<5?'top5':null,up:+(k*(1+p)).toFixed(2),dn:+(k*(1.1+p)).toFixed(2)}})});
+ return{updated:new Date().toISOString(),tf:{'1h':mk(1.1),'15m':mk(.5)}}}
+async function load(){try{const r=await fetch('data/latest.json?'+Date.now());if(!r.ok)throw 0;D=await r.json();demo=false}catch(e){D=demoData();demo=true}
+ try{const r=await fetch('data/track.json?'+Date.now());T=r.ok?await r.json():null}catch(e){T=null}render()}
+function ago(i){const m=Math.max(0,Math.round((Date.now()-new Date(i))/6e4));return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'}
+function render(){const X=D.tf[tf],C=X.coins||[],age=(Date.now()-new Date(D.updated))/6e4,fl=C.filter(c=>c.flag);
+ $('#upd').innerHTML='Updated <b>'+ago(D.updated)+'</b>';
+ let n='';if(demo)n+='<div class="note n-info">Showing demo data. Put the scanner’s <code>data/latest.json</code> next to this page to see live numbers.</div>';
+ if(age>45&&!demo)n+='<div class="note n-warn">Data is '+Math.round(age)+' minutes old. The scanner may be paused, so don’t trade on these numbers.</div>';
+ const st=X.market&&X.market.state;if(st=='quiet')n+='<div class="note n-warn"><b>Quiet market.</b> Big moves are rare right now, so flags are less reliable. '+esc(X.market.msg||'')+'</div>';
+ else if(st=='active')n+='<div class="note n-ok"><b>Active market.</b> Big moves are common, flags are most reliable. '+esc(X.market.msg||'')+'</div>';
+ $('#notes').innerHTML=n;
+ const W=C.length?Math.max(...C.map(c=>Math.max(c.up,c.dn))):1,w=fl.slice().sort((a,b)=>b.p-a.p).slice(0,6);
+ $('#wsub').textContent=w.length?'Flagged coins, strongest first. The bar shows the smallest move to expect each way within '+(tf=='1h'?'6 hours':'90 minutes')+'.':'';
+ $('#watch').innerHTML=w.length?w.map(c=>'<div class="watch"><div class="coin">'+nm(c.s)+'<span class="tag '+(c.flag=='top1'?'t1':'')+'">'+LAB[c.flag]+'</span><small>'+c.px+' USDT</small></div>'+
+  '<div class="bandbox"><div class="band" aria-hidden="true"><i class="d" style="width:'+c.dn/W*50+'%"></i><i class="u" style="width:'+c.up/W*50+'%"></i><b></b></div><div class="lv"><span class="d">▼ '+f(-c.dn,1)+'</span><span class="u">▲ '+f(c.up,1)+'</span></div></div>'+
+  '<div class="chance"><strong>'+Math.round(c.p*100)+'%</strong><span>chance of a big move</span></div></div>').join(''):
+  '<div class="empty"><b>No coin is flagged right now.</b> That is normal: the scanner only flags the top few percent. Check back after the next scan.</div>';
+ const cols=[['s','Coin'],['p','Chance'],['dn','Min down'],['up','Min up'],['px','Price'],['flag','Flag']];
+ $('#thead').innerHTML=cols.map(([k,l])=>'<th'+(k==sk?' aria-sort="'+(dr<0?'descending':'ascending')+'"':'')+'><button data-k="'+k+'">'+l+(k==sk?(dr<0?' ↓':' ↑'):'')+'</button></th>').join('');
+ const v=C.filter(c=>nm(c.s).toLowerCase().includes(q)).sort((a,b)=>{const x=a[sk]??'',y=b[sk]??'';return(x>y?1:x<y?-1:0)*dr});
+ $('#rows').innerHTML=v.map(c=>'<tr><td><b>'+nm(c.s)+'</b></td><td><span class="meter"><i style="width:'+Math.min(100,c.p*100)+'%"></i></span>'+Math.round(c.p*100)+'%</td><td class="d">'+f(-c.dn,1)+'</td><td class="u">'+f(c.up,1)+'</td><td>'+c.px+'</td><td>'+(c.flag?LAB[c.flag]:'')+'</td></tr>').join('')||'<tr><td colspan="6">No coin matches.</td></tr>';
+ const rf=D.ref&&D.ref[tf],R=rf?{t1:Math.round(rf.t1),t3:Math.round(rf.t3),b:Math.round(rf.base)}:REF[tf],t=T&&T.tf&&T.tf[tf],tt=t&&t.n>=10;
+ $('#tsub').textContent=tt?'Live paper log since '+T.since+'. Every flagged coin is recorded and checked automatically.':'Collecting live results. Every flagged coin is recorded and checked automatically; numbers appear after the first 10 finished signals.';
+ const cell=(a,b)=>'<div><strong>'+a+'</strong><span>'+b+'</span></div>';
+ $('#track').innerHTML=(tt?cell(t.n,'finished signals')+cell(t.big+'%','made a big move (backtest top 1%: '+R.t1+'%)')+cell(t.up+'%','reached the minimum up level (promised 80%)')+cell(t.dn+'%','reached the minimum down level (promised 80%)'):'')+
+  cell(R.t1+'%','backtest: top 1% flagged coins made a big move')+cell(R.t3+'%','backtest: top 3%')+cell(R.b+'%','a random coin made one')}
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;tf=b.dataset.tf;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x==b));render()};
+$('#thead').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;dr=k==sk?-dr:(k=='s'?1:-1);sk=k;render()};
+$('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
+load();setInterval(load,6e4);
+</script></body></html>
